@@ -88,12 +88,9 @@ SMOKE_RESOLVE_IP="$(dig +short @1.1.1.1 tokenary.io A | head -n1)" \
 `npm run preview` uploads a version under the `migration` alias without moving
 production traffic. `npm run deploy` deploys to the `tokenary.io` custom domain.
 
-In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/),
-set **Settings > Build > Deploy command** to `npm run deploy` for `main`.
-Leave the build command empty because `cf deploy` builds the project. Keep
-non-production branch builds disabled. Retain `wrangler.jsonc` for the existing
-deploy command until Workers Builds has successfully deployed with `cf`, then
-remove it.
+[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+runs `npm run deploy` on pushes to `main`. The build command is empty because
+`cf deploy` builds the project. Non-production branch builds are disabled.
 
 ## Routing
 
