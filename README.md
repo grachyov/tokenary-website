@@ -5,22 +5,30 @@ Workers Static Assets.
 
 ## Development
 
-Install the pinned Wrangler version and start the local Worker:
+Use a Node.js version supported by the pinned Cloudflare CLI (`cf`), such as
+Node 24.22 or a later 24.x release. Run these commands to install dependencies
+and start the Worker locally.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-In another terminal, run the route smoke tests:
+Run the route smoke tests in another terminal.
 
 ```sh
 npm run smoke -- http://127.0.0.1:8787
 ```
 
-`npm run check` validates the Worker bundle and static-asset manifest without
-deploying. `npm run types` regenerates the Cloudflare binding declarations after
-configuration changes, and `npm run startup` profiles Worker startup.
+`cloudflare.config.ts` defines the Worker, its domain, and the `ASSETS` binding.
+`cf` uses Wrangler to bundle the JavaScript Worker. `wrangler.config.ts` points
+the bundler at the repository root, so add new project files to `.assetsignore`
+to keep them out of the public site.
+
+- `npm run build` writes the Worker and assets to `.cloudflare/output/v1/`.
+- `npm run check` builds and validates a deployment without uploading it.
+- `npm run types` regenerates `.cloudflare/types/index.d.ts` without a build.
+- `npm run startup` profiles Worker startup locally.
 
 ## Crawler and agent discovery
 
@@ -58,8 +66,8 @@ and [AI crawler policies](https://developers.cloudflare.com/bots/additional-conf
 
 ## Deployment
 
-Wrangler reads authentication from `CLOUDFLARE_API_TOKEN`. Never print, commit,
-or add the token to a Wrangler configuration file.
+Sign in with `npx cf auth login` or set `CLOUDFLARE_API_TOKEN` in the environment.
+Keep the token out of configuration files and version control.
 
 ```sh
 npm run check
@@ -69,18 +77,23 @@ npm run deploy
 npm run smoke -- https://tokenary.io --production
 ```
 
-During DNS propagation, `SMOKE_RESOLVE_IP` can target a known Cloudflare edge
-address without changing the request host or TLS server name:
+During DNS propagation, set `SMOKE_RESOLVE_IP` to test a known Cloudflare edge
+address while keeping the request host and TLS server name unchanged.
 
 ```sh
 SMOKE_RESOLVE_IP="$(dig +short @1.1.1.1 tokenary.io A | head -n1)" \
   npm run smoke -- https://tokenary.io --production
 ```
 
-The `migration` preview alias uploads a version without moving production
-traffic. Production deploys attach the `tokenary.io` custom domain. Cloudflare
-Workers Builds also deploys `main` with `npx wrangler deploy`; non-production
-branch builds are intentionally disabled.
+`npm run preview` uploads a version under the `migration` alias without moving
+production traffic. `npm run deploy` deploys to the `tokenary.io` custom domain.
+
+In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/),
+set **Settings > Build > Deploy command** to `npm run deploy` for `main`.
+Leave the build command empty because `cf deploy` builds the project. Keep
+non-production branch builds disabled. Retain `wrangler.jsonc` for the existing
+deploy command until Workers Builds has successfully deployed with `cf`, then
+remove it.
 
 ## Routing
 
@@ -108,9 +121,12 @@ records in Cloudflare. If DNS delegation itself must be rolled back, restore the
 captured Porkbun nameservers first and restore the previous DS record only after
 Porkbun is authoritative again.
 
-After Amplify has been deleted, use Cloudflare deployment history:
+After Amplify has been deleted, choose a known good version from Cloudflare's
+deployment history. Replace `<VERSION_ID>` with its ID to restore all traffic to
+that version.
 
 ```sh
-npx wrangler versions list
-npx wrangler rollback
+npx cf workers deployments list
+npx cf workers deployments create --strategy percentage \
+  --versions '[{"version_id":"<VERSION_ID>","percentage":100}]'
 ```

@@ -4,19 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "check": "wrangler deploy --dry-run",
-    "types": "wrangler types ./src/worker-configuration.d.ts",
-    "startup": "wrangler check startup",
-    "preview": "wrangler versions upload --preview-alias migration",
-    "deploy": "wrangler deploy",
+    "dev": "cf dev",
+    "build": "cf build",
+    "check": "cf deploy --dry-run",
+    "types": "cf workers types",
+    "startup": "cf workers check",
+    "preview": "cf workers versions create --preview-alias migration",
+    "deploy": "cf deploy",
     "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "26.1.1",
-    "wrangler": "4.112.0"
+    "cf": "1.1.0",
+    "wrangler": "4.173.1"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
   }
 }
